@@ -47,14 +47,17 @@ new class extends Component
 };
 ?>
 
-<div class="flex min-w-0 flex-1 flex-col">
+<div class="flex min-w-0 flex-1 flex-col" x-data="typing({{ $conversation->id }}, @js(auth()->user()->name))">
     @php($title = $conversation->titleFor(auth()->user()))
     <header class="flex items-center gap-3 border-b border-zinc-200 px-4 py-3 dark:border-zinc-700">
         <a href="{{ route('chats') }}" wire:navigate class="md:hidden">
             <flux:icon.arrow-left class="size-5" />
         </a>
         <flux:avatar :name="$title" color="auto" circle />
-        <flux:heading size="lg">{{ $title }}</flux:heading>
+        <div class="min-w-0">
+            <flux:heading size="lg">{{ $title }}</flux:heading>
+            <p x-show="typing" x-cloak class="text-sm text-emerald-600 dark:text-emerald-400">{{ __('typing…') }}</p>
+        </div>
     </header>
 
     <div
@@ -78,7 +81,7 @@ new class extends Component
     </div>
 
     <form wire:submit="send" class="flex items-center gap-2 border-t border-zinc-200 p-3 dark:border-zinc-700">
-        <flux:input wire:model="body" :placeholder="__('Type a message')" autocomplete="off" class="flex-1" />
+        <flux:input wire:model="body" x-on:keydown="whisper()" :placeholder="__('Type a message')" autocomplete="off" class="flex-1" />
         <flux:button type="submit" variant="primary" icon="paper-airplane" :aria-label="__('Send')" />
     </form>
 </div>

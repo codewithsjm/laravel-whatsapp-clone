@@ -8,13 +8,20 @@ use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
 use Livewire\Attributes\Validate;
 use Livewire\Component;
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
+use Livewire\WithFileUploads;
 
 new class extends Component
 {
+    use WithFileUploads;
+
     public Conversation $conversation;
 
-    #[Validate('required|string|max:2000')]
+    #[Validate('nullable|required_without:photo|string|max:2000')]
     public string $body = '';
+
+    #[Validate('nullable|image|max:5120')]
+    public ?TemporaryUploadedFile $photo = null;
 
     public function mount(): void
     {
@@ -111,8 +118,23 @@ new class extends Component
         @endforeach
     </div>
 
+    @if ($photo && ! $errors->has('photo'))
+        <div class="flex items-center gap-3 border-t border-zinc-200 px-3 pt-3 dark:border-zinc-700">
+            <img src="{{ $photo->temporaryUrl() }}" alt="" class="h-20 rounded-lg object-cover" />
+            <flux:button size="sm" variant="ghost" icon="x-mark" wire:click="$set('photo', null)" :aria-label="__('Remove photo')" />
+        </div>
+    @endif
+
+    @error('photo')
+        <p class="border-t border-zinc-200 px-3 pt-2 text-sm text-red-600 dark:border-zinc-700">{{ $message }}</p>
+    @enderror
+
     <form wire:submit="send" class="flex items-center gap-2 border-t border-zinc-200 p-3 dark:border-zinc-700">
-        <flux:input wire:model="body" x-on:keydown="whisper()" :placeholder="__('Type a message')" autocomplete="off" class="flex-1" />
+        <label class="cursor-pointer text-zinc-500 hover:text-zinc-800 dark:hover:text-white" aria-label="{{ __('Attach a photo') }}">
+            <flux:icon.paper-clip class="size-6" />
+            <input type="file" wire:model="photo" accept="image/*" class="hidden" />
+        </label>
+        <flux:input wire:model="body" x-on:keydown="whisper()" :placeholder="$photo ? __('Add a caption') : __('Type a message')" autocomplete="off" class="flex-1" />
         <flux:button type="submit" variant="primary" icon="paper-airplane" :aria-label="__('Send')" />
     </form>
 </div>

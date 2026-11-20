@@ -53,7 +53,7 @@ test('an empty message is not sent', function () {
     Livewire::actingAs($zawadi)->test('chat-room', ['conversation' => $conversation])
         ->set('body', '')
         ->call('send')
-        ->assertHasErrors(['body' => 'required']);
+        ->assertHasErrors(['body' => 'required_without']);
 
     expect($conversation->messages()->count())->toBe(0);
 });

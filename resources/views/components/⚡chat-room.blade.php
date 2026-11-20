@@ -99,7 +99,12 @@ new class extends Component
                     'rounded-tr-none bg-[#d9fdd3] dark:bg-emerald-900' => $mine,
                     'rounded-tl-none bg-white dark:bg-zinc-800' => ! $mine,
                 ])>
-                    <p class="break-words whitespace-pre-line">{{ $message->body }}</p>
+                    @if ($message->photo_path)
+                        <img src="{{ route('messages.photo', $message) }}" alt="" class="-mx-1.5 mt-0.5 mb-1 max-h-72 rounded-lg" />
+                    @endif
+                    @if ($message->body)
+                        <p class="break-words whitespace-pre-line">{{ $message->body }}</p>
+                    @endif
                     <p class="flex items-center justify-end gap-1 text-[11px] text-zinc-500 dark:text-zinc-400">
                         {{ $message->created_at->format('H:i') }}
                         @if ($mine)

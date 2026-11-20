@@ -1,0 +1,47 @@
+<?php
+
+use App\Models\Conversation;
+use App\Models\Message;
+use Illuminate\Database\Eloquent\Collection;
+use Livewire\Attributes\Computed;
+use Livewire\Component;
+
+new class extends Component
+{
+    public Conversation $conversation;
+
+    /** @return Collection<int, Message> */
+    #[Computed]
+    public function messages(): Collection
+    {
+        return $this->conversation->messages()->oldest()->get();
+    }
+};
+?>
+
+<div class="flex min-w-0 flex-1 flex-col">
+    @php($title = $conversation->titleFor(auth()->user()))
+    <header class="flex items-center gap-3 border-b border-zinc-200 px-4 py-3 dark:border-zinc-700">
+        <a href="{{ route('chats') }}" wire:navigate class="md:hidden">
+            <flux:icon.arrow-left class="size-5" />
+        </a>
+        <flux:avatar :name="$title" color="auto" circle />
+        <flux:heading size="lg">{{ $title }}</flux:heading>
+    </header>
+
+    <div class="flex-1 space-y-2 overflow-y-auto bg-[#efeae2] p-4 dark:bg-zinc-900">
+        @foreach ($this->messages as $message)
+            @php($mine = $message->user_id === auth()->id())
+            <div wire:key="message-{{ $message->id }}" @class(['flex', 'justify-end' => $mine])>
+                <div @class([
+                    'max-w-[75%] rounded-xl px-3 py-1.5 shadow-sm',
+                    'rounded-tr-none bg-[#d9fdd3] dark:bg-emerald-900' => $mine,
+                    'rounded-tl-none bg-white dark:bg-zinc-800' => ! $mine,
+                ])>
+                    <p class="break-words whitespace-pre-line">{{ $message->body }}</p>
+                    <p class="text-end text-[11px] text-zinc-500 dark:text-zinc-400">{{ $message->created_at->format('H:i') }}</p>
+                </div>
+            </div>
+        @endforeach
+    </div>
+</div>

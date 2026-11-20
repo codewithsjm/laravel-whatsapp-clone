@@ -6,3 +6,4 @@
 
 import "./echo";
 import "./typing";
+import "./online";

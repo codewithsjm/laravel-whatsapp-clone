@@ -4,6 +4,7 @@ use App\Models\Conversation;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Collection;
 use Livewire\Attributes\Computed;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use Livewire\Component;
 
@@ -12,6 +13,28 @@ new class extends Component
     public ?int $active = null;
 
     public string $search = '';
+
+    #[Locked]
+    public int $userId;
+
+    public function mount(): void
+    {
+        $this->userId = auth()->id();
+
+        // Opening Gumzo delivers everything that was waiting for you.
+        foreach ($this->conversations as $conversation) {
+            $conversation->markAsDelivered(auth()->user());
+        }
+    }
+
+    /**
+     * @param  array{id: int, conversation_id: int}  $event
+     */
+    #[On('echo-private:App.Models.User.{userId},MessageSent')]
+    public function messageArrived(array $event): void
+    {
+        auth()->user()->conversations()->find($event['conversation_id'])?->markAsDelivered(auth()->user());
+    }
 
     /** @return Collection<int, Conversation> */
     #[Computed]

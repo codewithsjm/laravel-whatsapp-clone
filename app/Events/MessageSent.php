@@ -3,6 +3,7 @@
 namespace App\Events;
 
 use App\Models\Message;
+use App\Models\User;
 use Illuminate\Broadcasting\Channel;
 use Illuminate\Broadcasting\InteractsWithSockets;
 use Illuminate\Broadcasting\PrivateChannel;
@@ -23,8 +24,11 @@ class MessageSent implements ShouldBroadcastNow
      */
     public function broadcastOn(): array
     {
+        $others = $this->message->conversation->users->where('id', '!=', $this->message->user_id);
+
         return [
             new PrivateChannel('conversation.'.$this->message->conversation_id),
+            ...$others->map(fn (User $user) => new PrivateChannel('App.Models.User.'.$user->id))->values(),
         ];
     }
 
@@ -35,6 +39,6 @@ class MessageSent implements ShouldBroadcastNow
      */
     public function broadcastWith(): array
     {
-        return ['id' => $this->message->id];
+        return ['id' => $this->message->id, 'conversation_id' => $this->message->conversation_id];
     }
 }

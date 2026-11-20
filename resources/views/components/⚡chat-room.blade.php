@@ -16,10 +16,17 @@ new class extends Component
     #[Validate('required|string|max:2000')]
     public string $body = '';
 
+    public function mount(): void
+    {
+        $this->conversation->markAsRead(auth()->user());
+    }
+
     /** @return Collection<int, Message> */
     #[Computed]
     public function messages(): Collection
     {
+        $this->conversation->load('users'); // fresh receipts for the ticks
+
         return $this->conversation->messages()->oldest()->get();
     }
 
@@ -27,7 +34,14 @@ new class extends Component
     public function messageReceived(): void
     {
         // Rendering again shows the new message; the list moves the chat to the top.
+        $this->conversation->markAsRead(auth()->user());
         $this->dispatch('chat-updated');
+    }
+
+    #[On('echo-private:conversation.{conversation.id},ReceiptsUpdated')]
+    public function receiptsUpdated(): void
+    {
+        // Rendering again turns the ticks grey or blue.
     }
 
     public function send(): void

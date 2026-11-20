@@ -45,7 +45,15 @@ new class extends Component
     #[Computed]
     public function conversations(): Collection
     {
-        return auth()->user()->conversations()->with(['users', 'latestMessage'])->get();
+        return auth()->user()->conversations()
+            ->with(['users', 'latestMessage'])
+            // Messages from the others since I last read this chat (the pivot is already joined).
+            ->withCount(['messages as unread_count' => fn ($query) => $query
+                ->where('messages.user_id', '!=', auth()->id())
+                ->where(fn ($query) => $query
+                    ->whereNull('conversation_user.last_read_at')
+                    ->orWhereColumn('messages.created_at', '>', 'conversation_user.last_read_at'))])
+            ->get();
     }
 
     /** @return Collection<int, User> */

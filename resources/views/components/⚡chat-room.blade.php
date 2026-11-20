@@ -70,9 +70,9 @@ new class extends Component
 };
 ?>
 
-<div class="flex min-w-0 flex-1 flex-col" x-data="typing({{ $conversation->id }}, @js(auth()->user()->name))" x-init="$watch('$store.online.ids', () => $wire.$refresh())">
+<div class="flex min-w-0 flex-1 flex-col" x-data="typing({{ $conversation->id }}, @js(Str::before(auth()->user()->name, ' ')))" x-init="$watch('$store.online.ids', () => $wire.$refresh())">
     @php($title = $conversation->titleFor(auth()->user()))
-    @php($other = $conversation->otherMember(auth()->user()))
+    @php($other = $conversation->is_group ? null : $conversation->otherMember(auth()->user()))
     <header class="flex items-center gap-3 border-b border-zinc-200 px-4 py-3 dark:border-zinc-700">
         <a href="{{ route('chats') }}" wire:navigate class="md:hidden">
             <flux:icon.arrow-left class="size-5" />
@@ -80,9 +80,18 @@ new class extends Component
         <flux:avatar :name="$title" color="auto" circle />
         <div class="min-w-0">
             <flux:heading size="lg">{{ $title }}</flux:heading>
-            <p x-show="typing" x-cloak class="text-sm text-emerald-600 dark:text-emerald-400">{{ __('typing…') }}</p>
-            <p x-show="! typing && $store.online.has({{ $other?->id ?? 0 }})" x-cloak class="text-sm text-zinc-500 dark:text-zinc-400">{{ __('online') }}</p>
-            <p x-show="! typing && ! $store.online.has({{ $other?->id ?? 0 }})" class="text-sm text-zinc-500 dark:text-zinc-400">{{ $other?->lastSeen() }}</p>
+            @if ($conversation->is_group)
+                <p x-show="typing" x-cloak class="text-sm text-emerald-600 dark:text-emerald-400">
+                    <span x-text="typing"></span> {{ __('is typing…') }}
+                </p>
+                <p x-show="! typing" class="truncate text-sm text-zinc-500 dark:text-zinc-400">
+                    {{ $conversation->users->map(fn ($user) => Str::before($user->name, ' '))->join(', ') }}
+                </p>
+            @else
+                <p x-show="typing" x-cloak class="text-sm text-emerald-600 dark:text-emerald-400">{{ __('typing…') }}</p>
+                <p x-show="! typing && $store.online.has({{ $other?->id ?? 0 }})" x-cloak class="text-sm text-zinc-500 dark:text-zinc-400">{{ __('online') }}</p>
+                <p x-show="! typing && ! $store.online.has({{ $other?->id ?? 0 }})" class="text-sm text-zinc-500 dark:text-zinc-400">{{ $other?->lastSeen() }}</p>
+            @endif
         </div>
     </header>
 

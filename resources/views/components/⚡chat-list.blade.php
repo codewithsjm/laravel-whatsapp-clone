@@ -143,7 +143,7 @@ new class extends Component
     <div class="flex-1 overflow-y-auto">
         @forelse ($this->conversations as $conversation)
             @php($title = $conversation->titleFor(auth()->user()))
-            @php($other = $conversation->otherMember(auth()->user()))
+            @php($other = $conversation->is_group ? null : $conversation->otherMember(auth()->user()))
             <a
                 href="{{ route('chats', $conversation) }}"
                 wire:navigate

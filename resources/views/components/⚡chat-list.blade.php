@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Conversation;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Collection;
 use Livewire\Attributes\Computed;
 use Livewire\Component;
@@ -9,11 +10,31 @@ new class extends Component
 {
     public ?int $active = null;
 
+    public string $search = '';
+
     /** @return Collection<int, Conversation> */
     #[Computed]
     public function conversations(): Collection
     {
         return auth()->user()->conversations()->with(['users', 'latestMessage'])->get();
+    }
+
+    /** @return Collection<int, User> */
+    #[Computed]
+    public function contacts(): Collection
+    {
+        return User::query()
+            ->whereKeyNot(auth()->id())
+            ->when($this->search, fn ($query) => $query->whereLike('name', "%{$this->search}%"))
+            ->orderBy('name')
+            ->get();
+    }
+
+    public function startChat(int $userId): void
+    {
+        $conversation = Conversation::between(auth()->user(), User::findOrFail($userId));
+
+        $this->redirectRoute('chats', $conversation, navigate: true);
     }
 };
 ?>
@@ -21,7 +42,33 @@ new class extends Component
 <div @class(['w-full flex-col border-zinc-200 md:flex md:w-80 md:border-e dark:border-zinc-700', 'hidden' => $active, 'flex' => ! $active])>
     <div class="flex items-center justify-between px-4 py-3">
         <flux:heading size="lg">{{ __('Chats') }}</flux:heading>
+
+        <flux:modal.trigger name="new-chat">
+            <flux:button size="sm" variant="ghost" icon="pencil-square" :tooltip="__('New chat')" />
+        </flux:modal.trigger>
     </div>
+
+    <flux:modal name="new-chat" class="w-full max-w-sm">
+        <div class="space-y-4">
+            <flux:heading size="lg">{{ __('New chat') }}</flux:heading>
+
+            <flux:input wire:model.live="search" icon="magnifying-glass" :placeholder="__('Search people')" />
+
+            <div class="max-h-80 space-y-1 overflow-y-auto">
+                @foreach ($this->contacts as $contact)
+                    <button
+                        type="button"
+                        wire:click="startChat({{ $contact->id }})"
+                        wire:key="contact-{{ $contact->id }}"
+                        class="flex w-full items-center gap-3 rounded-lg px-2 py-2 text-start hover:bg-zinc-100 dark:hover:bg-zinc-700/50"
+                    >
+                        <flux:avatar :name="$contact->name" color="auto" circle size="sm" />
+                        <span>{{ $contact->name }}</span>
+                    </button>
+                @endforeach
+            </div>
+        </div>
+    </flux:modal>
 
     <div class="flex-1 overflow-y-auto">
         @forelse ($this->conversations as $conversation)

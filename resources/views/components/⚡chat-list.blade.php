@@ -80,6 +80,7 @@ new class extends Component
     <div class="flex-1 overflow-y-auto">
         @forelse ($this->conversations as $conversation)
             @php($title = $conversation->titleFor(auth()->user()))
+            @php($other = $conversation->otherMember(auth()->user()))
             <a
                 href="{{ route('chats', $conversation) }}"
                 wire:navigate
@@ -89,7 +90,14 @@ new class extends Component
                     'bg-zinc-100 dark:bg-zinc-700/50' => $conversation->id === $active,
                 ])
             >
-                <flux:avatar :name="$title" color="auto" circle />
+                <div class="relative">
+                    <flux:avatar :name="$title" color="auto" circle />
+                    <span
+                        x-show="$store.online.has({{ $other?->id ?? 0 }})"
+                        x-cloak
+                        class="absolute end-0 bottom-0 size-3 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-zinc-900"
+                    ></span>
+                </div>
 
                 <div class="min-w-0 flex-1">
                     <div class="flex items-baseline justify-between gap-2">

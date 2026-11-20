@@ -14,6 +14,15 @@ test('members can open their chat', function () {
         ->assertSee('Habari za leo?');
 });
 
+test('the chat room whispers on its own channel', function () {
+    [$zawadi, $amani] = User::factory()->count(2)->create();
+    $conversation = Conversation::between($zawadi, $amani);
+
+    Livewire::actingAs($zawadi)->test('chat-room', ['conversation' => $conversation])
+        ->assertSeeHtml("typing({$conversation->id},")
+        ->assertSeeHtml('x-on:keydown="whisper()"');
+});
+
 test('nobody else can open it', function () {
     [$zawadi, $amani, $juma] = User::factory()->count(3)->create();
     $conversation = Conversation::between($zawadi, $amani);

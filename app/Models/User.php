@@ -28,6 +28,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property string|null $remember_token
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
+ * @property Carbon|null $last_seen_at
  */
 #[Fillable(['name', 'email', 'password'])]
 #[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
@@ -45,6 +46,7 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     {
         return [
             'email_verified_at' => 'datetime',
+            'last_seen_at' => 'datetime',
             'password' => 'hashed',
         ];
     }
@@ -57,6 +59,18 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     public function conversations(): BelongsToMany
     {
         return $this->belongsToMany(Conversation::class)->withTimestamps()->latest('conversations.updated_at');
+    }
+
+    /**
+     * "last seen today at 14:05", as a chat header shows it.
+     */
+    public function lastSeen(): string
+    {
+        return match (true) {
+            $this->last_seen_at === null => '',
+            $this->last_seen_at->isToday() => __('last seen today at :time', ['time' => $this->last_seen_at->format('H:i')]),
+            default => __('last seen :date', ['date' => $this->last_seen_at->format('d/m/Y')]),
+        };
     }
 
     /**

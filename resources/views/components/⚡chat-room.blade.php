@@ -47,7 +47,7 @@ new class extends Component
 };
 ?>
 
-<div class="flex min-w-0 flex-1 flex-col" x-data="typing({{ $conversation->id }}, @js(auth()->user()->name))">
+<div class="flex min-w-0 flex-1 flex-col" x-data="typing({{ $conversation->id }}, @js(auth()->user()->name))" x-init="$watch('$store.online.ids', () => $wire.$refresh())">
     @php($title = $conversation->titleFor(auth()->user()))
     @php($other = $conversation->otherMember(auth()->user()))
     <header class="flex items-center gap-3 border-b border-zinc-200 px-4 py-3 dark:border-zinc-700">
@@ -59,6 +59,7 @@ new class extends Component
             <flux:heading size="lg">{{ $title }}</flux:heading>
             <p x-show="typing" x-cloak class="text-sm text-emerald-600 dark:text-emerald-400">{{ __('typing…') }}</p>
             <p x-show="! typing && $store.online.has({{ $other?->id ?? 0 }})" x-cloak class="text-sm text-zinc-500 dark:text-zinc-400">{{ __('online') }}</p>
+            <p x-show="! typing && ! $store.online.has({{ $other?->id ?? 0 }})" class="text-sm text-zinc-500 dark:text-zinc-400">{{ $other?->lastSeen() }}</p>
         </div>
     </header>
 

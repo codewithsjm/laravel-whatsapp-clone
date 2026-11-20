@@ -34,7 +34,7 @@ new class extends Component
     {
         $this->conversation->load('users'); // fresh receipts for the ticks
 
-        return $this->conversation->messages()->oldest()->get();
+        return $this->conversation->messages()->with('user')->oldest()->get();
     }
 
     #[On('echo-private:conversation.{conversation.id},MessageSent')]
@@ -108,6 +108,12 @@ new class extends Component
                     'rounded-tr-none bg-[#d9fdd3] dark:bg-emerald-900' => $mine,
                     'rounded-tl-none bg-white dark:bg-zinc-800' => ! $mine,
                 ])>
+                    @if ($conversation->is_group && ! $mine)
+                        <p @class([
+                            'text-xs font-semibold',
+                            ['text-rose-600', 'text-sky-600', 'text-amber-600', 'text-violet-600', 'text-teal-600'][$message->user_id % 5],
+                        ])>{{ $message->user->name }}</p>
+                    @endif
                     @if ($message->photo_path)
                         <img src="{{ route('messages.photo', $message) }}" alt="" class="-mx-1.5 mt-0.5 mb-1 max-h-72 rounded-lg" />
                     @endif

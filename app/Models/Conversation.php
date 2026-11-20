@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Events\ReceiptsUpdated;
 use Database\Factories\ConversationFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -81,6 +82,28 @@ class Conversation extends Model
         return $this->messages()
             ->where('user_id', '!=', $user->id)
             ->when($since, fn ($query) => $query->where('created_at', '>', $since));
+    }
+
+    public function markAsDelivered(User $user): void
+    {
+        if (! $this->messagesAfter('last_delivered_at', $user)->exists()) {
+            return;
+        }
+
+        $this->users()->updateExistingPivot($user->id, ['last_delivered_at' => now()]);
+
+        broadcast(new ReceiptsUpdated($this))->toOthers();
+    }
+
+    public function markAsRead(User $user): void
+    {
+        if (! $this->messagesAfter('last_read_at', $user)->exists()) {
+            return;
+        }
+
+        $this->users()->updateExistingPivot($user->id, ['last_delivered_at' => now(), 'last_read_at' => now()]);
+
+        broadcast(new ReceiptsUpdated($this))->toOthers();
     }
 
     public function hasMember(User $user): bool

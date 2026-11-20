@@ -58,7 +58,8 @@ class DatabaseSeeder extends Seeder
             [$baraka, 'Habari Zawadi! Are we still meeting at the office tomorrow?'],
             [$zawadi, 'Nzuri sana! Yes, at 9. I will bring the laptop.'],
             [$baraka, 'Perfect. Don\'t forget the charger this time 😂'],
-        ]);
+            [$baraka, 'And the projector cable, please 🙏'],
+        ], read: false);
 
         $this->chat(now()->subHours(3), [
             [$amani, 'Daudi, the match starts at 4. Simba or Yanga?'],
@@ -67,11 +68,12 @@ class DatabaseSeeder extends Seeder
     }
 
     /**
-     * A chat between two people, one message every few minutes from $start.
+     * A chat between two people, one message every few minutes from $start. Everything is delivered;
+     * when $read is false, each person has only read up to their own last message.
      *
      * @param  list<array{User, string}>  $lines
      */
-    private function chat(CarbonInterface $start, array $lines): void
+    private function chat(CarbonInterface $start, array $lines, bool $read = true): void
     {
         $people = collect($lines)->map(fn ($line) => $line[0])->unique('id');
         $conversation = Conversation::between($people->first(), $people->last());
@@ -81,6 +83,14 @@ class DatabaseSeeder extends Seeder
             $conversation->messages()->create(['user_id' => $from->id, 'body' => $body])
                 ->forceFill(['created_at' => $at, 'updated_at' => $at])->saveQuietly();
             $conversation->forceFill(['updated_at' => $at])->saveQuietly();
+        }
+
+        foreach ($people as $person) {
+            $ownLast = collect($lines)->keys()->filter(fn ($i) => $lines[$i][0]->is($person))->last();
+            $conversation->users()->updateExistingPivot($person->id, [
+                'last_delivered_at' => $at,
+                'last_read_at' => $read ? $at : $start->copy()->addMinutes($ownLast * 3),
+            ]);
         }
     }
 }

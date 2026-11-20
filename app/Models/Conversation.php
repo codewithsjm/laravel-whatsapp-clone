@@ -50,6 +50,39 @@ class Conversation extends Model
         return $this->otherMember($user)->name ?? $user->name;
     }
 
+    /**
+     * The ticks under a message: read when every other member has read up to it,
+     * delivered when it reached all of them, sent until then.
+     */
+    public function statusOf(Message $message): string
+    {
+        $others = $this->users->where('id', '!=', $message->user_id);
+
+        $reachedAll = fn (string $receipt) => $others->every(
+            fn (User $user) => $user->pivot->{$receipt} !== null && $message->created_at->lte($user->pivot->{$receipt})
+        );
+
+        return match (true) {
+            $reachedAll('last_read_at') => 'read',
+            $reachedAll('last_delivered_at') => 'delivered',
+            default => 'sent',
+        };
+    }
+
+    /**
+     * Messages from the others since this member's receipt (last_delivered_at or last_read_at).
+     *
+     * @return HasMany<Message, $this>
+     */
+    public function messagesAfter(string $receipt, User $user): HasMany
+    {
+        $since = $this->users()->whereKey($user->id)->first()?->pivot->{$receipt};
+
+        return $this->messages()
+            ->where('user_id', '!=', $user->id)
+            ->when($since, fn ($query) => $query->where('created_at', '>', $since));
+    }
+
     public function hasMember(User $user): bool
     {
         return $this->users()->whereKey($user->id)->exists();

@@ -14,6 +14,11 @@ new class extends Component
 
     public string $search = '';
 
+    public string $groupName = '';
+
+    /** @var list<int> */
+    public array $members = [];
+
     #[Locked]
     public int $userId;
 
@@ -60,6 +65,20 @@ new class extends Component
         // Rendering again picks up the newest last messages and order.
     }
 
+    public function createGroup(): void
+    {
+        $this->validate([
+            'groupName' => 'required|string|max:60',
+            'members' => 'required|array|min:1',
+            'members.*' => 'integer|exists:users,id',
+        ]);
+
+        $group = Conversation::create(['name' => $this->groupName, 'is_group' => true]);
+        $group->users()->attach([auth()->id(), ...$this->members]);
+
+        $this->redirectRoute('chats', $group, navigate: true);
+    }
+
     public function startChat(int $userId): void
     {
         $conversation = Conversation::between(auth()->user(), User::findOrFail($userId));
@@ -73,9 +92,14 @@ new class extends Component
     <div class="flex items-center justify-between px-4 py-3">
         <flux:heading size="lg">{{ __('Chats') }}</flux:heading>
 
-        <flux:modal.trigger name="new-chat">
-            <flux:button size="sm" variant="ghost" icon="pencil-square" :tooltip="__('New chat')" />
-        </flux:modal.trigger>
+        <div class="flex">
+            <flux:modal.trigger name="new-group">
+                <flux:button size="sm" variant="ghost" icon="user-group" :tooltip="__('New group')" />
+            </flux:modal.trigger>
+            <flux:modal.trigger name="new-chat">
+                <flux:button size="sm" variant="ghost" icon="pencil-square" :tooltip="__('New chat')" />
+            </flux:modal.trigger>
+        </div>
     </div>
 
     <flux:modal name="new-chat" class="w-full max-w-sm">
@@ -98,6 +122,22 @@ new class extends Component
                 @endforeach
             </div>
         </div>
+    </flux:modal>
+
+    <flux:modal name="new-group" class="w-full max-w-sm">
+        <form wire:submit="createGroup" class="space-y-4">
+            <flux:heading size="lg">{{ __('New group') }}</flux:heading>
+
+            <flux:input wire:model="groupName" :label="__('Group name')" :placeholder="__('Safari ya Zanzibar')" />
+
+            <flux:checkbox.group wire:model="members" :label="__('Members')" class="max-h-64 overflow-y-auto">
+                @foreach ($this->contacts as $contact)
+                    <flux:checkbox :value="$contact->id" :label="$contact->name" wire:key="member-{{ $contact->id }}" />
+                @endforeach
+            </flux:checkbox.group>
+
+            <flux:button type="submit" variant="primary" class="w-full">{{ __('Create group') }}</flux:button>
+        </form>
     </flux:modal>
 
     <div class="flex-1 overflow-y-auto">

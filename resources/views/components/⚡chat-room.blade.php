@@ -57,12 +57,14 @@ new class extends Component
 
         $message = $this->conversation->messages()->create([
             'user_id' => auth()->id(),
-            'body' => $this->body,
+            'body' => $this->body ?: null,
+            // The "local" disk is private (storage/app/private): no public URL, ever.
+            'photo_path' => $this->photo?->store('photos'),
         ]);
 
         broadcast(new MessageSent($message))->toOthers();
 
-        $this->reset('body');
+        $this->reset('body', 'photo');
         $this->dispatch('chat-updated');
     }
 };

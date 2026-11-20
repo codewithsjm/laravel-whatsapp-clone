@@ -21,6 +21,18 @@ class Message extends Model
      */
     protected $touches = ['conversation'];
 
+    /**
+     * The time as a chat list shows it: 14:05, Yesterday or 18/11/2026.
+     */
+    public function shortTime(): string
+    {
+        return match (true) {
+            $this->created_at->isToday() => $this->created_at->format('H:i'),
+            $this->created_at->isYesterday() => __('Yesterday'),
+            default => $this->created_at->format('d/m/Y'),
+        };
+    }
+
     /** @return BelongsTo<Conversation, $this> */
     public function conversation(): BelongsTo
     {

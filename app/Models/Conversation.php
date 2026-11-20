@@ -32,6 +32,22 @@ class Conversation extends Model
         return $this->hasOne(Message::class)->latestOfMany();
     }
 
+    /**
+     * The other person in a one-to-one chat.
+     */
+    public function otherMember(User $user): ?User
+    {
+        return $this->users->firstWhere('id', '!=', $user->id);
+    }
+
+    /**
+     * What this chat is called on the user's screen.
+     */
+    public function titleFor(User $user): string
+    {
+        return $this->otherMember($user)->name ?? $user->name;
+    }
+
     public function hasMember(User $user): bool
     {
         return $this->users()->whereKey($user->id)->exists();

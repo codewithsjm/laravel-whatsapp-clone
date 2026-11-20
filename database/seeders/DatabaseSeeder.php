@@ -2,7 +2,9 @@
 
 namespace Database\Seeders;
 
+use App\Models\Conversation;
 use App\Models\User;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
@@ -26,8 +28,59 @@ class DatabaseSeeder extends Seeder
             'Daudi Mrema' => 'daudi@gumzo.test',
         ];
 
+        $user = [];
         foreach ($people as $name => $email) {
-            User::factory()->create(['name' => $name, 'email' => $email]);
+            $user[strtok($name, ' ')] = User::factory()->create(['name' => $name, 'email' => $email]);
+        }
+
+        ['Zawadi' => $zawadi, 'Amani' => $amani, 'Baraka' => $baraka, 'Rehema' => $rehema,
+            'Upendo' => $upendo, 'Daudi' => $daudi] = $user;
+
+        $this->chat(now()->subDays(2)->setTime(18, 20), [
+            [$upendo, 'Zawadi, did you get home safe from Arusha?'],
+            [$zawadi, 'Yes! The bus was on time for once 😄'],
+            [$upendo, 'Haha, a miracle. Lala salama!'],
+        ]);
+
+        $this->chat(now()->subDay()->setTime(9, 5), [
+            [$rehema, 'Habari ya asubuhi! Is the design ready for the client?'],
+            [$zawadi, 'Almost. I will send it before lunch.'],
+            [$rehema, 'Asante sana 🙏'],
+        ]);
+
+        $this->chat(now()->subHours(5), [
+            [$amani, 'Mambo Zawadi! Are you coming to the meetup in Mbeya next week?'],
+            [$zawadi, 'Poa! Yes, I already booked the bus.'],
+            [$amani, 'Great, I will save you a seat 👍'],
+        ]);
+
+        $this->chat(now()->subHours(2), [
+            [$baraka, 'Habari Zawadi! Are we still meeting at the office tomorrow?'],
+            [$zawadi, 'Nzuri sana! Yes, at 9. I will bring the laptop.'],
+            [$baraka, 'Perfect. Don\'t forget the charger this time 😂'],
+        ]);
+
+        $this->chat(now()->subHours(3), [
+            [$amani, 'Daudi, the match starts at 4. Simba or Yanga?'],
+            [$daudi, 'Simba, always! See you there.'],
+        ]);
+    }
+
+    /**
+     * A chat between two people, one message every few minutes from $start.
+     *
+     * @param  list<array{User, string}>  $lines
+     */
+    private function chat(CarbonInterface $start, array $lines): void
+    {
+        $people = collect($lines)->map(fn ($line) => $line[0])->unique('id');
+        $conversation = Conversation::between($people->first(), $people->last());
+
+        foreach ($lines as $i => [$from, $body]) {
+            $at = $start->copy()->addMinutes($i * 3);
+            $conversation->messages()->create(['user_id' => $from->id, 'body' => $body])
+                ->forceFill(['created_at' => $at, 'updated_at' => $at])->saveQuietly();
+            $conversation->forceFill(['updated_at' => $at])->saveQuietly();
         }
     }
 }

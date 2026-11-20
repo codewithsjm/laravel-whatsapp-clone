@@ -4,16 +4,26 @@ namespace App\Models;
 
 use App\Events\ReceiptsUpdated;
 use Database\Factories\ConversationFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
+#[Fillable(['name', 'is_group'])]
 class Conversation extends Model
 {
     /** @use HasFactory<ConversationFactory> */
     use HasFactory;
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return ['is_group' => 'boolean'];
+    }
 
     /** @return BelongsToMany<User, $this> */
     public function users(): BelongsToMany
@@ -48,6 +58,10 @@ class Conversation extends Model
      */
     public function titleFor(User $user): string
     {
+        if ($this->is_group) {
+            return $this->name;
+        }
+
         return $this->otherMember($user)->name ?? $user->name;
     }
 
@@ -117,6 +131,7 @@ class Conversation extends Model
     public static function between(User $one, User $other): self
     {
         $existing = static::query()
+            ->where('is_group', false)
             ->whereHas('users', fn ($query) => $query->whereKey($one->id))
             ->whereHas('users', fn ($query) => $query->whereKey($other->id))
             ->first();

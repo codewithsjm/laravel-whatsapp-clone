@@ -91,7 +91,21 @@ new class extends Component
                     'rounded-tl-none bg-white dark:bg-zinc-800' => ! $mine,
                 ])>
                     <p class="break-words whitespace-pre-line">{{ $message->body }}</p>
-                    <p class="text-end text-[11px] text-zinc-500 dark:text-zinc-400">{{ $message->created_at->format('H:i') }}</p>
+                    <p class="flex items-center justify-end gap-1 text-[11px] text-zinc-500 dark:text-zinc-400">
+                        {{ $message->created_at->format('H:i') }}
+                        @if ($mine)
+                            @php($status = $conversation->statusOf($message))
+                            @if ($status === 'sent')
+                                <flux:icon.check variant="micro" :aria-label="__('Sent')" />
+                            @else
+                                <flux:icon.check-check
+                                    variant="micro"
+                                    :aria-label="$status === 'read' ? __('Read') : __('Delivered')"
+                                    @class(['text-sky-500' => $status === 'read'])
+                                />
+                            @endif
+                        @endif
+                    </p>
                 </div>
             </div>
         @endforeach

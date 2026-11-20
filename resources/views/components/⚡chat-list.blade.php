@@ -152,6 +152,7 @@ new class extends Component
         @forelse ($this->conversations as $conversation)
             @php($title = $conversation->titleFor(auth()->user()))
             @php($other = $conversation->is_group ? null : $conversation->otherMember(auth()->user()))
+            @php($unread = $conversation->id === $active ? 0 : $conversation->unread_count)
             <a
                 href="{{ route('chats', $conversation) }}"
                 wire:navigate
@@ -173,9 +174,18 @@ new class extends Component
                 <div class="min-w-0 flex-1">
                     <div class="flex items-baseline justify-between gap-2">
                         <span class="truncate font-medium">{{ $title }}</span>
-                        <span class="shrink-0 text-xs text-zinc-500">{{ $conversation->latestMessage?->shortTime() }}</span>
+                        <span @class(['shrink-0 text-xs', 'font-semibold text-emerald-600' => $unread, 'text-zinc-500' => ! $unread])>
+                            {{ $conversation->latestMessage?->shortTime() }}
+                        </span>
                     </div>
-                    <p class="truncate text-sm text-zinc-500 dark:text-zinc-400">{{ $conversation->latestMessage?->preview() }}</p>
+                    <div class="flex items-center justify-between gap-2">
+                        <p class="truncate text-sm text-zinc-500 dark:text-zinc-400">{{ $conversation->latestMessage?->preview() }}</p>
+                        @if ($unread)
+                            <span class="min-w-5 shrink-0 rounded-full bg-emerald-500 px-1.5 text-center text-xs font-semibold leading-5 text-white">
+                                {{ $unread }}
+                            </span>
+                        @endif
+                    </div>
                 </div>
             </a>
         @empty

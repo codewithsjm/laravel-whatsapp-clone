@@ -4,6 +4,7 @@ use App\Models\Conversation;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Collection;
 use Livewire\Attributes\Computed;
+use Livewire\Attributes\On;
 use Livewire\Component;
 
 new class extends Component
@@ -28,6 +29,12 @@ new class extends Component
             ->when($this->search, fn ($query) => $query->whereLike('name', "%{$this->search}%"))
             ->orderBy('name')
             ->get();
+    }
+
+    #[On('chat-updated')]
+    public function refreshList(): void
+    {
+        // Rendering again picks up the newest last messages and order.
     }
 
     public function startChat(int $userId): void

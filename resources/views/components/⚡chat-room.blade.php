@@ -31,6 +31,7 @@ new class extends Component
         ]);
 
         $this->reset('body');
+        $this->dispatch('chat-updated');
     }
 };
 ?>
@@ -45,7 +46,11 @@ new class extends Component
         <flux:heading size="lg">{{ $title }}</flux:heading>
     </header>
 
-    <div class="flex-1 space-y-2 overflow-y-auto bg-[#efeae2] p-4 dark:bg-zinc-900">
+    <div
+        class="flex-1 space-y-2 overflow-y-auto bg-[#efeae2] p-4 dark:bg-zinc-900"
+        x-data="{ down() { $el.scrollTop = $el.scrollHeight } }"
+        x-init="down(); new MutationObserver(() => down()).observe($el, { childList: true, subtree: true })"
+    >
         @foreach ($this->messages as $message)
             @php($mine = $message->user_id === auth()->id())
             <div wire:key="message-{{ $message->id }}" @class(['flex', 'justify-end' => $mine])>

@@ -58,7 +58,10 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
      */
     public function conversations(): BelongsToMany
     {
-        return $this->belongsToMany(Conversation::class)->withTimestamps()->latest('conversations.updated_at');
+        return $this->belongsToMany(Conversation::class)
+            ->withPivot('last_delivered_at', 'last_read_at')
+            ->withTimestamps()
+            ->latest('conversations.updated_at');
     }
 
     /**

@@ -5,6 +5,7 @@ use App\Models\Conversation;
 use App\Models\Message;
 use Illuminate\Database\Eloquent\Collection;
 use Livewire\Attributes\Computed;
+use Livewire\Attributes\On;
 use Livewire\Attributes\Validate;
 use Livewire\Component;
 
@@ -20,6 +21,13 @@ new class extends Component
     public function messages(): Collection
     {
         return $this->conversation->messages()->oldest()->get();
+    }
+
+    #[On('echo-private:conversation.{conversation.id},MessageSent')]
+    public function messageReceived(): void
+    {
+        // Rendering again shows the new message; the list moves the chat to the top.
+        $this->dispatch('chat-updated');
     }
 
     public function send(): void

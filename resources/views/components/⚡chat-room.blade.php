@@ -4,17 +4,33 @@ use App\Models\Conversation;
 use App\Models\Message;
 use Illuminate\Database\Eloquent\Collection;
 use Livewire\Attributes\Computed;
+use Livewire\Attributes\Validate;
 use Livewire\Component;
 
 new class extends Component
 {
     public Conversation $conversation;
 
+    #[Validate('required|string|max:2000')]
+    public string $body = '';
+
     /** @return Collection<int, Message> */
     #[Computed]
     public function messages(): Collection
     {
         return $this->conversation->messages()->oldest()->get();
+    }
+
+    public function send(): void
+    {
+        $this->validate();
+
+        $this->conversation->messages()->create([
+            'user_id' => auth()->id(),
+            'body' => $this->body,
+        ]);
+
+        $this->reset('body');
     }
 };
 ?>
@@ -44,4 +60,9 @@ new class extends Component
             </div>
         @endforeach
     </div>
+
+    <form wire:submit="send" class="flex items-center gap-2 border-t border-zinc-200 p-3 dark:border-zinc-700">
+        <flux:input wire:model="body" :placeholder="__('Type a message')" autocomplete="off" class="flex-1" />
+        <flux:button type="submit" variant="primary" icon="paper-airplane" :aria-label="__('Send')" />
+    </form>
 </div>

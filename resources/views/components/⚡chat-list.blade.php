@@ -38,7 +38,17 @@ new class extends Component
     #[On('echo-private:App.Models.User.{userId},MessageSent')]
     public function messageArrived(array $event): void
     {
-        auth()->user()->conversations()->find($event['conversation_id'])?->markAsDelivered(auth()->user());
+        $conversation = auth()->user()->conversations()->find($event['conversation_id']);
+        $conversation?->markAsDelivered(auth()->user());
+
+        // A message in another chat: show a toast (the open chat already shows the message itself).
+        if ($conversation && $conversation->id !== $this->active) {
+            $this->dispatch('new-message',
+                title: $conversation->titleFor(auth()->user()),
+                body: $conversation->latestMessage->preview(),
+                url: route('chats', $conversation),
+            );
+        }
     }
 
     /** @return Collection<int, Conversation> */
@@ -191,5 +201,31 @@ new class extends Component
         @empty
             <flux:text class="px-4 py-8 text-center">{{ __('No chats yet.') }}</flux:text>
         @endforelse
+    </div>
+
+    <div
+        x-data="{ toast: null, timer: null }"
+        x-on:new-message.window="
+            toast = $event.detail;
+            new Audio('/sounds/pop.mp3').play().catch(() => {});
+            clearTimeout(timer);
+            timer = setTimeout(() => (toast = null), 4000);
+        "
+        x-show="toast"
+        x-cloak
+        x-transition
+        class="fixed end-4 top-4 z-50"
+    >
+        <button
+            type="button"
+            x-on:click="Livewire.navigate(toast.url)"
+            class="flex w-72 items-center gap-3 rounded-xl bg-white p-3 text-start shadow-lg ring-1 ring-zinc-200 dark:bg-zinc-800 dark:ring-zinc-700"
+        >
+            <flux:icon.chat-bubble-oval-left-ellipsis class="size-7 shrink-0 text-emerald-600" />
+            <span class="min-w-0">
+                <span class="block truncate font-medium" x-text="toast?.title"></span>
+                <span class="block truncate text-sm text-zinc-500 dark:text-zinc-400" x-text="toast?.body"></span>
+            </span>
+        </button>
     </div>
 </div>

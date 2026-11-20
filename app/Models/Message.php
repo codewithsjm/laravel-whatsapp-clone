@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['user_id', 'body'])]
+#[Fillable(['user_id', 'body', 'photo_path'])]
 class Message extends Model
 {
     /** @use HasFactory<MessageFactory> */
@@ -31,6 +31,14 @@ class Message extends Model
             $this->created_at->isYesterday() => __('Yesterday'),
             default => $this->created_at->format('d/m/Y'),
         };
+    }
+
+    /**
+     * The last line a chat list shows: the text, or "📷 Photo".
+     */
+    public function preview(): string
+    {
+        return $this->body ?? '📷 '.__('Photo');
     }
 
     /** @return BelongsTo<Conversation, $this> */

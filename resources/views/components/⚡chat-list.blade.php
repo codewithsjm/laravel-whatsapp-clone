@@ -127,7 +127,7 @@ new class extends Component
                         <span class="truncate font-medium">{{ $title }}</span>
                         <span class="shrink-0 text-xs text-zinc-500">{{ $conversation->latestMessage?->shortTime() }}</span>
                     </div>
-                    <p class="truncate text-sm text-zinc-500 dark:text-zinc-400">{{ $conversation->latestMessage?->body }}</p>
+                    <p class="truncate text-sm text-zinc-500 dark:text-zinc-400">{{ $conversation->latestMessage?->preview() }}</p>
                 </div>
             </a>
         @empty

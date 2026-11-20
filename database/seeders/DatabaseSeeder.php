@@ -61,6 +61,15 @@ class DatabaseSeeder extends Seeder
             [$baraka, 'And the projector cable, please 🙏'],
         ], read: false);
 
+        $safari = Conversation::create(['name' => 'Safari ya Zanzibar', 'is_group' => true]);
+        $safari->users()->attach([$zawadi->id, $amani->id, $baraka->id, $rehema->id]);
+        $this->chat(now()->subHours(4), [
+            [$rehema, 'Karibuni! Let\'s plan the Zanzibar trip here 🏝️'],
+            [$baraka, 'Ferry from Dar on Friday morning?'],
+            [$amani, 'Works for me. I\'ll book Stone Town for two nights.'],
+            [$zawadi, 'Count me in! I\'ll bring snacks 😄'],
+        ], in: $safari);
+
         $this->chat(now()->subHours(3), [
             [$amani, 'Daudi, the match starts at 4. Simba or Yanga?'],
             [$daudi, 'Simba, always! See you there.'],
@@ -73,10 +82,10 @@ class DatabaseSeeder extends Seeder
      *
      * @param  list<array{User, string}>  $lines
      */
-    private function chat(CarbonInterface $start, array $lines, bool $read = true): void
+    private function chat(CarbonInterface $start, array $lines, bool $read = true, ?Conversation $in = null): void
     {
         $people = collect($lines)->map(fn ($line) => $line[0])->unique('id');
-        $conversation = Conversation::between($people->first(), $people->last());
+        $conversation = $in ?? Conversation::between($people->first(), $people->last());
 
         foreach ($lines as $i => [$from, $body]) {
             $at = $start->copy()->addMinutes($i * 3);

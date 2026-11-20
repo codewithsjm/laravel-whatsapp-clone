@@ -1,5 +1,6 @@
 <?php
 
+use App\Events\MessageSent;
 use App\Models\Conversation;
 use App\Models\Message;
 use Illuminate\Database\Eloquent\Collection;
@@ -25,10 +26,12 @@ new class extends Component
     {
         $this->validate();
 
-        $this->conversation->messages()->create([
+        $message = $this->conversation->messages()->create([
             'user_id' => auth()->id(),
             'body' => $this->body,
         ]);
+
+        broadcast(new MessageSent($message))->toOthers();
 
         $this->reset('body');
         $this->dispatch('chat-updated');
